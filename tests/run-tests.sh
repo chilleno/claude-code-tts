@@ -59,9 +59,11 @@ EOF
   chmod +x "$HOME/stub-bin/voices"
   export TTS_VOICE_LIST_CMD="$HOME/stub-bin/voices"
   # Stub `say`: log invocation + stdin, then linger so interruption is testable.
+  # Read stdin first and append in one write: tests poll for a non-empty log,
+  # so it must never exist with ARGS but no STDIN yet.
   cat > "$HOME/stub-bin/say" <<'EOF'
 #!/usr/bin/env bash
-{ echo "ARGS:$*"; echo "STDIN:$(cat)"; } >> "$HOME/say.log"
+in="$(cat)"; printf 'ARGS:%s\nSTDIN:%s\n' "$*" "$in" >> "$HOME/say.log"
 sleep "${STUB_SAY_SLEEP:-0}"
 EOF
   chmod +x "$HOME/stub-bin/say"
@@ -76,7 +78,7 @@ fake_kokoro() {
   : > "$CLAUDE_TTS_KOKORO_HOME/tts_kokoro_say.py"
   cat > "$CLAUDE_TTS_KOKORO_HOME/venv/bin/python" <<'EOF'
 #!/usr/bin/env bash
-{ echo "ARGS:$*"; echo "STDIN:$(cat)"; } >> "$HOME/kokoro.log"
+in="$(cat)"; printf 'ARGS:%s\nSTDIN:%s\n' "$*" "$in" >> "$HOME/kokoro.log"
 EOF
   chmod +x "$CLAUDE_TTS_KOKORO_HOME/venv/bin/python"
 }
